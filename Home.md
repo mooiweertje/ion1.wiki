@@ -237,6 +237,80 @@ Below is a complete list of components typically used to build a circuit board f
 - **Power Supply:** 26V DC (lab supply or battery).
 - **Optional:** Oscilloscope to visualize waveform/timing.
 
+
+## To-Do List: Build an ION Battery Emulator Board
+
+1. **Gather Parts**
+   - Order ESP32 board (DevKit, TTGO, etc.)
+   - Acquire resistors, transistor, diode, connectors, etc. (see Hardware Requirements)
+
+2. **Design Circuit**
+   - Draw schematic with UART tap, TX buffer, and power handling
+   - Include voltage divider and optional MOSFET/LEDs
+
+3. **Breadboard Prototype (Optional)**
+   - Assemble basic working version for testing
+   - Validate signal levels and pinout
+
+4. **Build PCB (optional)**
+   - Create PCB layout in KiCad or Fritzing
+   - Order from manufacturer (e.g. JLCPCB, OSH Park)
+
+5. **Build the Firmware**
+   - Clone example projects from GitHub (e.g., Thi3rryzz/sparta_ion)
+   - Implement UART receive and response logic in Arduino or PlatformIO
+   - Define packet formats, timing, and assist level behavior
+   - Incorporate startup handshake and alive pings
+   - Use logging to fine-tune responses during interaction with motor/display
+
+6. **Flash Firmware**
+   - Use Arduino IDE or PlatformIO to upload UART sniffer/emulator code
+   - Modify handshake logic if needed
+
+7. **Connect to Bike**
+   - Tap into display/motor wiring via bus line
+   - Use lab power supply or real battery to simulate voltage
+
+8. **Debug & Monitor**
+   - Use HTerm, Serial Monitor, or Telnet for log output
+   - Adjust timing/response based on feedback
+
+9. **Optimize & Share**
+   - Log packets, refine firmware
+   - Publish schematic/code for community use
+
+1. **Gather Parts**
+   - Order ESP32 board (DevKit, TTGO, etc.)
+   - Acquire resistors, transistor, diode, connectors, etc. (see Hardware Requirements)
+
+2. **Design Circuit**
+   - Draw schematic with UART tap, TX buffer, and power handling
+   - Include voltage divider and optional MOSFET/LEDs
+
+3. **Breadboard Prototype (Optional)**
+   - Assemble basic working version for testing
+   - Validate signal levels and pinout
+
+4. **Build PCB (optional)**
+   - Create PCB layout in KiCad or Fritzing
+   - Order from manufacturer (e.g. JLCPCB, OSH Park)
+
+5. **Flash Firmware**
+   - Use Arduino IDE or PlatformIO to upload UART sniffer/emulator code
+   - Modify handshake logic if needed
+
+6. **Connect to Bike**
+   - Tap into display/motor wiring via bus line
+   - Use lab power supply or real battery to simulate voltage
+
+7. **Debug & Monitor**
+   - Use HTerm, Serial Monitor, or Telnet for log output
+   - Adjust timing/response based on feedback
+
+8. **Optimize & Share**
+   - Log packets, refine firmware
+   - Publish schematic/code for community use
+
 ---
 
 ## ESP32 Setup & Configuration
