@@ -195,6 +195,41 @@ The exact function of each byte can vary slightly by command. Many commands echo
 
 ## Hardware Requirements
 
+Below is a complete list of components typically used to build a circuit board for emulating the ION system using an ESP32:
+
+### Core Components
+- **1× ESP32 microcontroller board** (e.g. DevKitC, WROOM, or TTGO)
+- **1× USB-to-UART bridge** (if not integrated)
+
+### Power & Protection
+- **1× DC-DC buck converter** (26V to 5V or 3.3V output)
+- **1× Fuse** (e.g. 1A fast-blow)
+- **1× TVS diode** (e.g. SMAJ26CA)
+
+### Voltage Divider (for RX tap)
+- **1× 220kΩ resistor**
+- **1× 47kΩ resistor**
+
+### Bus Interface
+- **1× NPN transistor** (e.g. BC547 or 2N3904 for TX gating)
+- **1× 10kΩ resistor** (for transistor base)
+- **Optional: 1× logic-level MOSFET** (for active bus driving or isolation)
+- **1× Diode** (1N4148 or similar for TX protection)
+- **1× 1kΩ series resistor** (TX line isolation)
+- **1× 10kΩ pull-up resistor** (optional for RX stability)
+
+### Connectors
+- **1× 2- or 3-pin screw terminal** or JST for bus and power
+
+### Debug & Status
+- **1–2× LEDs with current-limiting resistors**
+- **1× Push button** (optional for reset/mode)
+
+### Optional Enhancements
+- **1× SD card module** (for UART log storage)
+- **1× OLED or TFT display** (TTGO-style boards)
+- **1× 3.3V LDO regulator** (if not onboard)
+
 - **Microcontroller:** ESP32 preferred (UART + Wi-Fi for debugging).
 - **Sniffing tools:**
   - USB-UART Converter (e.g., FTDI, CP2102).
