@@ -41,6 +41,10 @@ The ION system, once a mainstream drive unit in the Netherlands, has become obso
 
 ## ION System Architecture
 
+**Note:** While the most commonly documented motor is the Toprun MMU1, there may be multiple versions or models used across Sparta, Batavus, and Koga bikes that employ the ION system. These motors are all believed to support the BOW bus protocol and share similar communication behavior, but may differ in firmware, response timing, or handshake validation routines.
+
+Further documentation of alternative ION-compatible motors is encouraged if identified.
+
 **Components:**
 
 - **Motor:** Toprun (MMU1), integrated controller.
