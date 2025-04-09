@@ -9,7 +9,7 @@ Welcome to the ION E-Bike Battery Emulator Wiki. This is a documentation effort 
 - [Introduction](#introduction)
 - [Project Goals](#project-goals)
 - [ION System Architecture](#ion-system-architecture)
-- [Bus Protocol & Communication](#bus-protocol--communication)
+- [BOW Bus Protocol & Communication](#bow-bus-protocol--communication)
 - [Reverse Engineering the Communication](#reverse-engineering-the-communication)
 - [Hardware Requirements](#hardware-requirements)
 - [ESP32 Setup & Configuration](#esp32-setup--configuration)
@@ -46,15 +46,102 @@ The ION system, once a mainstream drive unit in the Netherlands, has become obso
 - **Motor:** Toprun (MMU1), integrated controller.
 - **Battery:** PMU1 or PMU2, typically NiMH or early Li-Ion, integrated BMS.
 - **Display:** CU2 (round), CU3 (rectangular), with limited feedback.
-- **Communication:** Single-wire bus (half-duplex UART at ~9600 baud).
+- **Communication:** Single-wire bus (half-duplex UART at \~9600 baud).
 
 **Communication Topology:** All components communicate over a shared single-wire bus. Data is exchanged in a serialized protocol with distinct packet headers, payloads, and checksums.
 
 ---
 
-## Bus Protocol & Communication
+## BOW Bus Protocol & Communication
+
+##
 
 The ION system uses a single-wire serial protocol commonly referred to as the **BOW bus**. This protocol is shared across all system components — motor, battery, display, and external tools like BowTool or ESP32 emulators. It runs at 9600 baud and follows a defined message structure.
+
+### Byte-by-Byte Example Breakdown
+
+#### Additional Command Examples
+
+##### EEPROM Write Command
+
+```
+10 C1 31 00 00 01 FF 31
+```
+
+| Byte(s) | Description            | Value        |
+| ------- | ---------------------- | ------------ |
+| `10`    | Start Byte             | Constant     |
+| `C1`    | Source (Motor or Tool) | `0xC1`       |
+| `31`    | Command (Write EEPROM) | `0x31`       |
+| `00 00` | Start Address          | `0x0000`     |
+| `01`    | Length                 | `1 byte`     |
+| `FF`    | Data to write          | `0xFF`       |
+| `31`    | Checksum               | XOR of above |
+
+##### Status Response Packet
+
+```
+10 2B 04 01 2E
+```
+
+| Byte(s) | Description                  | Value    |
+| ------- | ---------------------------- | -------- |
+| `10`    | Start Byte                   | Constant |
+| `2B`    | Source (Battery or Motor)    | `0x2B`   |
+| `04`    | Command (Status Response)    | `0x04`   |
+| `01`    | Payload (Assist Level = Low) | `0x01`   |
+| `2E`    | Checksum                     | XOR      |
+
+##### EEPROM Read Command
+
+```
+10 C1 30 00 00 01 00 30
+```
+
+| Byte(s) | Description            | Value        |
+| ------- | ---------------------- | ------------ |
+| `10`    | Start Byte             | Constant     |
+| `C1`    | Source (Motor or Tool) | `0xC1`       |
+| `30`    | Command (Read EEPROM)  | `0x30`       |
+| `00 00` | Start Address          | `0x0000`     |
+| `01`    | Length                 | `1 byte`     |
+| `00`    | Padding / reserved     | `0x00`       |
+| `30`    | Checksum               | XOR of above |
+
+##### Display Assist Level Request
+
+```
+10 21 03 01 23
+```
+
+| Byte(s) | Description            | Value      |
+| ------- | ---------------------- | ---------- |
+| `10`    | Start Byte             | Constant   |
+| `21`    | Source (Display)       | `0x21`     |
+| `03`    | Command (Request Data) | `0x03`     |
+| `01`    | Payload: Assist Level  | e.g. `Low` |
+| `23`    | Checksum               | XOR        |
+
+Let's take the example message:
+
+```
+10 C1 08 11 22 33 08 AA
+```
+
+**Breakdown:**
+
+| Byte(s)    | Description                      | Value        |
+| ---------- | -------------------------------- | ------------ |
+| `10`       | Start Byte                       | Constant     |
+| `C1`       | Source Address (Motor)           | `0xC1`       |
+| `08`       | Command Code (Handshake Request) | `0x08`       |
+| `11 22 33` | Handshake Payload (token/seed)   | Variable     |
+| `08`       | Echoed Command Code or Sub-ID    | `0x08`       |
+| `AA`       | Checksum                         | XOR of bytes |
+
+The exact function of each byte can vary slightly by command. Many commands echo their ID later in the payload for validation.
+
+> 💡 Checksum is typically XOR of all previous bytes in the packet. Incorrect checksum causes the receiver to ignore the packet.
 
 **Basic Protocol Format:**
 
@@ -114,6 +201,41 @@ The ION system uses a single-wire serial protocol commonly referred to as the **
 ---
 
 ## ESP32 Setup & Configuration
+
+The ESP32 is used as the main controller to both emulate and sniff bus traffic. It provides flexibility, real-time processing, and wireless debugging options.
+
+### Recommended Boards
+
+The following ESP32 boards are commonly used in the ION emulator community:
+
+- **ESP32 DevKitC (Espressif Official):** Standard, breadboard-friendly.
+- **ESP32 NodeMCU / DOIT Dev Boards:** Common with CP2102/CH340 chips.
+- **TTGO T-Display / T-Beam:** Adds onboard screen or GPS; more complex.
+- **ESP32-WROOM modules:** Embedded in custom PCBs or permanent installations.
+
+### ESP32-C3 Compatibility
+
+Some users experiment with ESP32-C3 boards. These are RISC-V based, low-power versions of ESP32s. They **can** work, but with limitations:
+
+**Pros:**
+
+- Small, power-efficient
+- Cheap and widely available
+
+**Cons:**
+
+- Only **one UART** (usually used for USB logging)
+- Requires software serial (bit-banging) or UART reassignment
+
+**Tested ESP32-C3 Boards:**
+
+- LILYGO TTGO T-OI Plus (C3)
+- ESP32-C3-DevKitM-1
+- WEMOS D1 Mini ESP32-C3
+- M5Stamp C3
+- Ai-Thinker ESP-C3-32S Kit
+
+> ⚠️ Tip: Use GPIO20 and GPIO21 for software UART on some C3 boards, and validate stable operation at 9600 baud.
 
 The ESP32 is used as the main controller to both emulate and sniff bus traffic. It provides flexibility, real-time processing, and wireless debugging options.
 
@@ -186,9 +308,9 @@ void loop() {
 - **Python:** Used for parsing and analyzing hex dumps.
 - **Excel Analysis:** Shared spreadsheet (`ION UART communication.xlsx`) with color-coded logs.
 - **GitHub Projects:**
-  - [InfantEudora/sparta_ion](https://github.com/InfantEudora/sparta_ion)
-  - [Thi3rryzz/sparta_ion](https://github.com/Thi3rryzz/sparta_ion)
-  - [stancecoke/ION_Motor_Emulator](https://github.com/stancecoke/ION_Motor_Emulator)
+  - [InfantEudora/sparta\_ion](https://github.com/InfantEudora/sparta_ion)
+  - [Thi3rryzz/sparta\_ion](https://github.com/Thi3rryzz/sparta_ion)
+  - [stancecoke/ION\_Motor\_Emulator](https://github.com/stancecoke/ION_Motor_Emulator)
 
 ---
 
@@ -197,11 +319,13 @@ void loop() {
 **BowTool** is a diagnostic and configuration utility originally developed by or for the ION system to read out and configure battery firmware parameters.
 
 ### What it is:
+
 - A Windows-based tool (often distributed as `bowtool.exe`) used by professionals and enthusiasts to interface with ION battery packs.
 - It communicates through an RS232 serial port or USB-UART adapter.
 - Offers access to internal BMS data, EEPROM contents, fault codes, and battery history.
 
 ### What you can do with it:
+
 - Read battery cycle count, temperature data, and charge levels.
 - Check error codes and reset soft faults.
 - Identify firmware versions and hardware IDs.
@@ -215,74 +339,201 @@ void loop() {
 4. Choose the appropriate port and begin scanning.
 5. Browse or export battery info from the interface.
 
-### BOW Protocol Command Details:
 
-To better understand how devices like the display, battery, and BowTool communicate, here’s a high-level diagram and example flow of typical message exchanges:
+## NiMH vs Li-Ion Batteries
 
-### Protocol Flow Diagram:
+The ION system has evolved across two generations of battery technology, both with unique characteristics and challenges for emulation:
+
+### NiMH Batteries (Nickel Metal Hydride)
+
+- **Used in early ION bikes** (e.g. PMU1).
+- Typically 24-cell packs (1.2V nominal per cell).
+- Nominal pack voltage: **28.8V**, fully charged: **~34V**.
+- Heavy and less energy dense.
+- Includes simple internal BMS with temperature sensing and slow charging logic.
+- Known to slowly degrade and self-discharge over time.
+- Original BMS may contain **EEPROM data** required for handshake with the motor controller.
+
+### Li-Ion Batteries (Lithium-Ion)
+
+- Used in later ION bikes (e.g. PMU2).
+- Typically 7S or 8S configuration (3.6–4.2V per cell).
+- Nominal pack voltage: **25.2V (7S)** or **29.6V (8S)**.
+- Lighter and higher energy density.
+- More sophisticated BMS with cell balancing, over/under-voltage protection, and history tracking.
+- Often contain firmware that validates the pack to the system using serial numbers or tokens.
+
+### Emulation Implications
+
+- **Voltage matching is critical** — emulate a realistic range for the motor to accept power.
+- **Handshake data** must be preserved or mimicked between shutdown/startup.
+- **Thermal sensors** and **current sense lines** may be required for full functionality.
+- Older NiMH-based bikes may be easier to spoof, but newer Li-Ion systems may perform firmware checks.
+
+> 🛠️ Tip: Use an adjustable lab power supply or a custom-built Li-Ion pack to mimic NiMH voltages for testing without the original battery.
+
+
+## Safety Considerations
+
+Working with e-bike battery systems, especially custom-built Li-Ion packs, introduces electrical and thermal risks. Always take the following precautions:
+
+- Use a BMS (Battery Management System) with overcurrent and undervoltage protection.
+- Include fuses in series with the power line to prevent short-circuit damage.
+- Avoid working on live systems; disconnect the pack before rewiring or flashing.
+- Do not charge unbalanced Li-Ion packs without protection.
+- Monitor temperature and current during charge/discharge cycles.
+
+---
+
+## Motor Feedback Signals
+
+The motor controller provides several outputs and feedback lines, including:
+
+- **Speed signal (Hall-based):** Pulses that can be measured by the display.
+- **Assist signal (PWM or data):** Used internally by the motor logic.
+- **Voltage sense:** The battery may monitor back EMF from the motor.
+
+For full emulation, it's useful to understand and, if needed, simulate these feedback lines.
+
+---
+
+## CU2 vs CU3 Display Comparison
+
+| Feature                 | CU2 (Round)        | CU3 (Rectangular)     |
+|------------------------|--------------------|------------------------|
+| Display Shape          | Circular           | Rectangular            |
+| Serial Number Binding  | Sometimes ignored  | Often strictly checked |
+| Protocol Behavior      | Identical (mostly) | Identical              |
+| Assist Button Mapping  | Simple up/down     | Same, but layout varies|
+| Compatibility          | High               | May require valid token|
+
+---
+
+## Logging Best Practices
+
+- Use **HTerm** or similar serial logging tools that support timestamping.
+- Include idle time or user actions in your annotations.
+- Label source (e.g. Motor → Battery) for each packet.
+- Use spreadsheets to sort and highlight repeating patterns.
+- Save logs in raw hex + ASCII format for decoding tools.
+
+---
+
+## Emulator Development Checklist
+
+| Feature                          | Required? | Notes                                  |
+|----------------------------------|-----------|----------------------------------------|
+| Voltage Emulation                | ✅         | Use lab supply or BMS-controlled pack  |
+| Handshake Token Retention       | ✅         | Needed between shutdown/startup cycles |
+| Serial Number Emulation         | ⚠️         | Required for CU3 and some motors       |
+| Assist Level Request/Response   | ✅         | Required to enable motor support       |
+| Alive and Ping Message Rotation | ✅         | Maintains sync between components      |
+| Log File Generation             | Optional   | Helps with debugging and development   |
+
+
+
+## Protocol State Diagram
+
+Below is a simplified state diagram showing the flow of communication during system operation:
 
 ```
-[Display] <--alive/status--> [Battery] <--handshake--> [Motor]
-    |                               ^                      |
-    |                               |                      v
-    +-------> [BowTool / Emulator / Sniffer] (optional analysis)
+[Startup] 
+   ↓
+[Battery → Display] — Alive Ping
+   ↓
+[Motor → Battery] — Handshake Init (0x08)
+   ↓
+[Battery → Motor] — Handshake Reply
+   ↓
+[Display → Battery] — Assist Level Request
+   ↓
+[Motor Engaged] if valid token + assist level
 ```
 
-### Message Flow Example:
+> 💡 This loop continues as long as the system is powered and correctly emulated.
 
+---
+
+## Firmware Flashing Notes (ESP32)
+
+For flashing firmware onto ESP32 (DevKit, WROOM, or C3):
+
+### Option 1: Arduino IDE
+- Use ESP32 board manager from Espressif
+- Select the right board (e.g., ESP32 Dev Module or ESP32C3 Dev Module)
+- Upload via USB
+
+### Option 2: PlatformIO (VSCode)
+- Create `platformio.ini` with appropriate board
+- Use built-in terminal to build/flash
+- Example config:
 ```
-[Motor]    -->  10 C1 08 00 00 00 08 03 (Initiate handshake)
-[Battery]  <--  10 2B 08 12 34 56 00 01 (Respond with stored token)
-[Display]  -->  10 21 04 00             (Request status)
-[Battery]  <--  10 2B 04 01             (Ack + assist level)
-```
-
-**Legend:**
-- `10` = Start byte
-- `C1/2B/21` = Source or destination addresses
-- `08/04` = Command codes
-- Final byte = checksum
-
-This message flow occurs continuously while the system is powered and components are communicating.
-
-The BowTool communicates using the same BOW protocol as the rest of the ION system. It acts as a master on the shared bus, issuing diagnostic or configuration commands to the battery.
-
-**General Characteristics:**
-- **Baud Rate:** 9600
-- **Data Bits:** 8
-- **Stop Bits:** 1
-- **Parity:** None
-- **Interface:** RS232 or USB-UART
-
-**Common Command Types:**
-- `0x21` — Request identification or status
-- `0x30` — Read EEPROM block
-- `0x31` — Write EEPROM block
-- `0x50` — Request BMS telemetry (voltages, currents, temperatures)
-
-**Typical Packet Structure:**
-```
-[Start Byte] [Length] [Command] [Address] [Payload...] [Checksum]
+[env:esp32dev]
+platform = espressif32
+board = esp32dev
+framework = arduino
+monitor_speed = 115200
 ```
 
-**Example Packet:**
-```
-55 04 21 00 7A
-```
-- `55` — Start byte
-- `04` — Payload length
-- `21` — Command (Request firmware ID)
-- `00` — Address or subcommand
-- `7A` — Checksum (simple XOR of all bytes)
+---
 
-**Notes:**
-- The system uses a simple XOR checksum to validate packet integrity.
-- The communication is usually initiated by the PC host.
-- Battery responses often contain structured payloads including version strings, error states, and cell-level data.
+## Frequently Asked Questions (FAQ)
 
-> 🧪 Pro Tip: You can observe these transactions using a UART sniffer (e.g., with HTerm or logic analyzer) while BowTool is active to understand the underlying message flow.
+**Q: Why doesn’t the motor engage even after startup?**
+A: You may be missing a valid handshake or assist level response. Also verify the serial number logic if using CU3.
 
-> ⚠️ Note: The original BowTool is proprietary and difficult to obtain. Some community tools attempt to replicate or mimic its functionality for analysis purposes.
+**Q: Do I need to emulate both display and battery?**
+A: In some cases, yes — especially if the motor expects full traffic and assist commands from the display.
+
+**Q: Can I use USB UART adapter instead of ESP32?**
+A: For sniffing/logging — yes. For real-time emulation — no, you need something programmable like ESP32.
+
+**Q: My bike turns off after 5 seconds — what now?**
+A: It may expect continuous alive pings or motor-side acknowledgment. Check for byte 0x00 rotations.
+
+---
+
+## Community & Support
+
+Join the ongoing conversation, ask questions, or contribute your findings:
+
+- [Pedelec-Forum.de - ION Thread](https://www.pedelecforum.de/forum/index.php?threads/zweiter-frühling-für-ion-antrieb.76409/)
+- GitHub Discussions (in respective repos)
+- Community forks and firmware testing
+
+If there's interest, a Discord or Matrix room could be started!
+
+
+## Glossary
+
+| Term         | Definition                                                                 |
+|--------------|----------------------------------------------------------------------------|
+| **BOW**      | Battery On-Wire; the UART-based communication protocol used in ION systems |
+| **CU2/CU3**  | Types of ION displays (CU2 = round, CU3 = rectangular)                     |
+| **ESP32**    | Microcontroller used for emulation and logging                             |
+| **BMS**      | Battery Management System controlling charge, discharge, and safety        |
+| **UART**     | Universal Asynchronous Receiver-Transmitter (serial communication)         |
+| **PMU1/2**   | Battery models used in older/newer ION systems (NiMH vs. Li-Ion)           |
+
+---
+
+## Versioning
+
+**Last updated:** April 9, 2025
+
+---
+
+## Suggested Tools and Repos
+
+- [Thi3rryzz/sparta_ion](https://github.com/Thi3rryzz/sparta_ion)
+- [InfantEudora/sparta_ion](https://github.com/InfantEudora/sparta_ion)
+- [stancecoke/ION_Motor_Emulator](https://github.com/stancecoke/ION_Motor_Emulator)
+
+---
+
+## License
+
+This documentation is released under the **Creative Commons Attribution 4.0 International (CC BY 4.0)** license. You are free to share and adapt the material, as long as appropriate credit is given.
 
 ---
 
@@ -332,7 +583,7 @@ Please join the effort! Share logs, reverse-engineering tools, and insights.
 - **mooiweertje** — documentation review, insights, and testing support
 - **hochsitzcola** — extensive logging, protocol analysis, ESP32 firmware
 - **Mike747** — hardware testing and community feedback
-- **InfantEudora** — original sparta_ion repository and reverse-engineering insights
+- **InfantEudora** — original sparta\_ion repository and reverse-engineering insights
 - **Thi3rryzz** — GitHub contributions and refinement
 - **void-spark** — Python log decoders, CU3 compatibility tests
 - **TyraMisoux** — deep technical insights into AVR bootloaders and system security
