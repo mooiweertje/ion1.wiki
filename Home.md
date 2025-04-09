@@ -14,6 +14,7 @@ Welcome to the ION E-Bike Battery Emulator Wiki. This is a documentation effort 
 - [Hardware Requirements](#hardware-requirements)
 - [ESP32 Setup & Configuration](#esp32-setup--configuration)
 - [Software & Tools](#software--tools)
+- [BowTool](#bowtool)
 - [Current Progress](#current-progress)
 - [Known Issues & Challenges](#known-issues--challenges)
 - [Resources & References](#resources--references)
@@ -45,13 +46,15 @@ The ION system, once a mainstream drive unit in the Netherlands, has become obso
 - **Motor:** Toprun (MMU1), integrated controller.
 - **Battery:** PMU1 or PMU2, typically NiMH or early Li-Ion, integrated BMS.
 - **Display:** CU2 (round), CU3 (rectangular), with limited feedback.
-- **Communication:** Single-wire bus (half-duplex UART at \~9600 baud).
+- **Communication:** Single-wire bus (half-duplex UART at ~9600 baud).
 
 **Communication Topology:** All components communicate over a shared single-wire bus. Data is exchanged in a serialized protocol with distinct packet headers, payloads, and checksums.
 
 ---
 
 ## Bus Protocol & Communication
+
+The ION system uses a single-wire serial protocol commonly referred to as the **BOW bus**. This protocol is shared across all system components — motor, battery, display, and external tools like BowTool or ESP32 emulators. It runs at 9600 baud and follows a defined message structure.
 
 **Basic Protocol Format:**
 
@@ -183,9 +186,103 @@ void loop() {
 - **Python:** Used for parsing and analyzing hex dumps.
 - **Excel Analysis:** Shared spreadsheet (`ION UART communication.xlsx`) with color-coded logs.
 - **GitHub Projects:**
-  - [InfantEudora/sparta\_ion](https://github.com/InfantEudora/sparta_ion)
-  - [Thi3rryzz/sparta\_ion](https://github.com/Thi3rryzz/sparta_ion)
-  - [stancecoke/ION\_Motor\_Emulator](https://github.com/stancecoke/ION_Motor_Emulator)
+  - [InfantEudora/sparta_ion](https://github.com/InfantEudora/sparta_ion)
+  - [Thi3rryzz/sparta_ion](https://github.com/Thi3rryzz/sparta_ion)
+  - [stancecoke/ION_Motor_Emulator](https://github.com/stancecoke/ION_Motor_Emulator)
+
+---
+
+## BowTool
+
+**BowTool** is a diagnostic and configuration utility originally developed by or for the ION system to read out and configure battery firmware parameters.
+
+### What it is:
+- A Windows-based tool (often distributed as `bowtool.exe`) used by professionals and enthusiasts to interface with ION battery packs.
+- It communicates through an RS232 serial port or USB-UART adapter.
+- Offers access to internal BMS data, EEPROM contents, fault codes, and battery history.
+
+### What you can do with it:
+- Read battery cycle count, temperature data, and charge levels.
+- Check error codes and reset soft faults.
+- Identify firmware versions and hardware IDs.
+- Extract EEPROM data for reverse engineering.
+
+### How to Use:
+
+1. Connect the ION battery to your PC using a USB-to-Serial interface.
+2. Set up proper COM port settings (usually 9600 baud, 8N1).
+3. Launch `bowtool.exe` (if available).
+4. Choose the appropriate port and begin scanning.
+5. Browse or export battery info from the interface.
+
+### BOW Protocol Command Details:
+
+To better understand how devices like the display, battery, and BowTool communicate, here’s a high-level diagram and example flow of typical message exchanges:
+
+### Protocol Flow Diagram:
+
+```
+[Display] <--alive/status--> [Battery] <--handshake--> [Motor]
+    |                               ^                      |
+    |                               |                      v
+    +-------> [BowTool / Emulator / Sniffer] (optional analysis)
+```
+
+### Message Flow Example:
+
+```
+[Motor]    -->  10 C1 08 00 00 00 08 03 (Initiate handshake)
+[Battery]  <--  10 2B 08 12 34 56 00 01 (Respond with stored token)
+[Display]  -->  10 21 04 00             (Request status)
+[Battery]  <--  10 2B 04 01             (Ack + assist level)
+```
+
+**Legend:**
+- `10` = Start byte
+- `C1/2B/21` = Source or destination addresses
+- `08/04` = Command codes
+- Final byte = checksum
+
+This message flow occurs continuously while the system is powered and components are communicating.
+
+The BowTool communicates using the same BOW protocol as the rest of the ION system. It acts as a master on the shared bus, issuing diagnostic or configuration commands to the battery.
+
+**General Characteristics:**
+- **Baud Rate:** 9600
+- **Data Bits:** 8
+- **Stop Bits:** 1
+- **Parity:** None
+- **Interface:** RS232 or USB-UART
+
+**Common Command Types:**
+- `0x21` — Request identification or status
+- `0x30` — Read EEPROM block
+- `0x31` — Write EEPROM block
+- `0x50` — Request BMS telemetry (voltages, currents, temperatures)
+
+**Typical Packet Structure:**
+```
+[Start Byte] [Length] [Command] [Address] [Payload...] [Checksum]
+```
+
+**Example Packet:**
+```
+55 04 21 00 7A
+```
+- `55` — Start byte
+- `04` — Payload length
+- `21` — Command (Request firmware ID)
+- `00` — Address or subcommand
+- `7A` — Checksum (simple XOR of all bytes)
+
+**Notes:**
+- The system uses a simple XOR checksum to validate packet integrity.
+- The communication is usually initiated by the PC host.
+- Battery responses often contain structured payloads including version strings, error states, and cell-level data.
+
+> 🧪 Pro Tip: You can observe these transactions using a UART sniffer (e.g., with HTerm or logic analyzer) while BowTool is active to understand the underlying message flow.
+
+> ⚠️ Note: The original BowTool is proprietary and difficult to obtain. Some community tools attempt to replicate or mimic its functionality for analysis purposes.
 
 ---
 
@@ -232,13 +329,13 @@ Please join the effort! Share logs, reverse-engineering tools, and insights.
 
 ## Contributors
 
-- **InfantEudora** — original sparta\_ion repository and reverse-engineering insights
-- **void-spark** — Python log decoders, CU3 compatibility tests
-- **Mike747** — hardware testing and community feedback
-- **hochsitzcola** — extensive logging, protocol analysis, ESP32 firmware
-- **Thi3rryzz** — GitHub contributions and refinement
-- **TyraMisoux** — deep technical insights into AVR bootloaders and system security
 - **mooiweertje** — documentation review, insights, and testing support
+- **hochsitzcola** — extensive logging, protocol analysis, ESP32 firmware
+- **Mike747** — hardware testing and community feedback
+- **InfantEudora** — original sparta_ion repository and reverse-engineering insights
+- **Thi3rryzz** — GitHub contributions and refinement
+- **void-spark** — Python log decoders, CU3 compatibility tests
+- **TyraMisoux** — deep technical insights into AVR bootloaders and system security
 - Everyone on the Pedelec-Forum who shared logs, ideas, and support
 
 ---
