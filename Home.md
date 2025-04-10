@@ -458,7 +458,7 @@ void loop() {
 ### What you can do with it:
 
 - Read battery cycle count, temperature data, and charge levels.
-- Check error codes and reset soft faults.
+- Check error codes and reset soft faults (Like E0003).
 - Identify firmware versions and hardware IDs.
 - Extract EEPROM data for reverse engineering.
 
