@@ -213,7 +213,7 @@ The exact function of each byte can vary slightly by command. Many commands echo
 Below is a complete list of components typically used to build a circuit board for emulating the ION system using an ESP32:
 
 ### Core Components
-- **1× ESP32 microcontroller board** (e.g. DevKitC, WROOM, or TTGO)
+- **1× ESP32 microcontroller board** (e.g. DevKitC, WROOM, ESP32 SuperMini, or TTGO)
 - **1× USB-to-UART bridge** (if not integrated)
 
 ### Power & Protection
@@ -256,7 +256,7 @@ Below is a complete list of components typically used to build a circuit board f
 ## To-Do List: Build an ION Battery Emulator Board
 
 1. **Gather Parts**
-   - Order ESP32 board (DevKit, TTGO, etc.)
+   - Order ESP32 board (DevKit, TTGO, ESP32 SuperMini, etc.)
    - Acquire resistors, transistor, diode, connectors, etc. (see Hardware Requirements)
 
 2. **Design Circuit**
@@ -340,7 +340,8 @@ The following ESP32 boards are commonly used in the ION emulator community:
 - **ESP32 NodeMCU / DOIT Dev Boards:** Common with CP2102/CH340 chips.
 - **TTGO T-Display / T-Beam:** Adds onboard screen or GPS; more complex.
 - **ESP32-WROOM modules:** Embedded in custom PCBs or permanent installations.
-
+- **Estardyn ESP32-C3 SuperMini:** Very small ESP32-C3 board.
+ 
 ### ESP32-C3 Compatibility
 
 Some users experiment with ESP32-C3 boards. These are RISC-V based, low-power versions of ESP32s. They **can** work, but with limitations:
@@ -362,6 +363,7 @@ Some users experiment with ESP32-C3 boards. These are RISC-V based, low-power ve
 - WEMOS D1 Mini ESP32-C3
 - M5Stamp C3
 - Ai-Thinker ESP-C3-32S Kit
+- Estardyn ESP32-C3 SuperMini
 
 > ⚠️ Tip: Use GPIO20 and GPIO21 for software UART on some C3 boards, and validate stable operation at 9600 baud.
 
