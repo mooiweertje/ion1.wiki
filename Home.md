@@ -272,7 +272,7 @@ Below is a complete list of components typically used to build a circuit board f
    - Order from manufacturer (e.g. JLCPCB, OSH Park)
 
 5. **Build the Firmware**
-   - Clone example projects from GitHub (e.g., Thi3rryzz/sparta_ion)
+   - Clone example projects from GitHub (e.g., void-spark/ion1)
    - Implement UART receive and response logic in Arduino or PlatformIO
    - Define packet formats, timing, and assist level behavior
    - Incorporate startup handshake and alive pings
@@ -652,7 +652,7 @@ If there's interest, a Discord or Matrix room could be started!
 ---
 
 ## Suggested Tools and Repos
-
+- [void-spark/ion1](https://github.com/void-spark/ion1)
 - [Thi3rryzz/sparta_ion](https://github.com/Thi3rryzz/sparta_ion)
 - [InfantEudora/sparta_ion](https://github.com/InfantEudora/sparta_ion)
 - [stancecoke/ION_Motor_Emulator](https://github.com/stancecoke/ION_Motor_Emulator)
